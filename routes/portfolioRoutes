@@ -1,0 +1,132 @@
+
+const express = require("express");
+const router = express.Router();
+
+const Project = require("../models/projects");
+const Contact = require("../models/contact");
+
+// POST - Add new project
+router.post("/projects", async (req, res) => {
+    try {
+        const {
+            title,
+            description,
+            technologies,
+            imageUrl,
+            webUrl
+        } = req.body;
+
+        // Validation
+        if (!title || !description || !technologies) {
+            return res.status(400).json({
+                message: "Please fill all required fields"
+            });
+        }
+
+        // Create project
+        const newProject = new Project({
+            title,
+            description,
+            technologies,
+            imageUrl,
+            webUrl
+        });
+
+        // Save to MongoDB
+        const savedProject = await newProject.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Project added successfully",
+            project: savedProject
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+// GET - View all projects
+router.get("/projects", async (req, res) => {
+    try {
+        const allProjects = await Project.find();
+
+        res.status(200).json({
+            success: true,
+            projects: allProjects
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+
+});
+// POST - Add new contact
+router.post("/contacts", async (req, res) => {
+    try {
+        const {
+            name,
+            email,
+            subject,
+            message
+        } = req.body;
+
+        // Validation
+        if (!name || !email || !subject || !message) {
+            return res.status(400).json({
+                message: "Please fill all required fields"
+            });
+        }
+
+        // Create contact
+        const newContact = new Contact({
+            name,
+            email,
+            subject,
+            message
+        });
+
+        // Save to MongoDB
+        const savedContact = await newContact.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Contact added successfully",
+            contact: savedContact
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+
+
+
+router.get("/contacts", async (req, res) => {
+    try {
+        const allContacts = await Contact.find();
+
+        res.status(200).json({
+            success: true,
+            contacts: allContacts
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+module.exports = router;

@@ -8,19 +8,11 @@ const fs = require("fs");
 const Project = require("../models/projects");
 const Contact = require("../models/contact");
 
-// =====================================
-// CREATE UPLOADS FOLDER
-// =====================================
-
 const uploadDir = path.join(__dirname, "../uploads");
 
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
-
-// =====================================
-// IMAGE STORAGE CONFIGURATION
-// =====================================
 
 const storage = multer.diskStorage({
 
@@ -40,10 +32,6 @@ const storage = multer.diskStorage({
     }
 
 });
-
-// =====================================
-// MULTER CONFIGURATION
-// =====================================
 
 const upload = multer({
 
@@ -65,10 +53,6 @@ const upload = multer({
 
 });
 
-// =====================================
-// POST - ADD NEW PROJECT WITH IMAGE
-// =====================================
-
 router.post("/projects", upload.single("image"), async (req, res) => {
 
     try {
@@ -80,7 +64,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
             webUrl
         } = req.body;
 
-        // Check required fields
         if (!title || !description || !technologies) {
 
             return res.status(400).json({
@@ -90,7 +73,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
         }
 
-        // Check uploaded image
         if (!req.file) {
 
             return res.status(400).json({
@@ -100,7 +82,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
         }
 
-        // Convert technologies to array
         let technologyArray;
 
         try {
@@ -127,7 +108,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
         }
 
-        // Create new project
         const newProject = new Project({
 
             title,
@@ -141,7 +121,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
         });
 
-        // Save project in MongoDB
         const savedProject = await newProject.save();
 
         res.status(201).json({
@@ -154,7 +133,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
     } catch (error) {
 
-        // Delete uploaded image if saving fails
         if (req.file && fs.existsSync(req.file.path)) {
             fs.unlinkSync(req.file.path);
         }
@@ -169,10 +147,6 @@ router.post("/projects", upload.single("image"), async (req, res) => {
     }
 
 });
-
-// =====================================
-// GET - VIEW ALL PROJECTS
-// =====================================
 
 router.get("/projects", async (req, res) => {
 
@@ -201,10 +175,6 @@ router.get("/projects", async (req, res) => {
 
 });
 
-// =====================================
-// POST - ADD NEW CONTACT
-// =====================================
-
 router.post("/contacts", async (req, res) => {
 
     try {
@@ -216,7 +186,6 @@ router.post("/contacts", async (req, res) => {
             message
         } = req.body;
 
-        // Validate fields
         if (!name || !email || !subject || !message) {
 
             return res.status(400).json({
@@ -228,7 +197,6 @@ router.post("/contacts", async (req, res) => {
 
         }
 
-        // Create contact
         const newContact = new Contact({
 
             name,
@@ -238,7 +206,6 @@ router.post("/contacts", async (req, res) => {
 
         });
 
-        // Save contact in MongoDB
         const savedContact = await newContact.save();
 
         res.status(201).json({
@@ -262,9 +229,6 @@ router.post("/contacts", async (req, res) => {
 
 });
 
-// =====================================
-// GET - VIEW ALL CONTACTS
-// =====================================
 
 router.get("/contacts", async (req, res) => {
 
@@ -293,10 +257,6 @@ router.get("/contacts", async (req, res) => {
 
 });
 
-// =====================================
-// MULTER ERROR HANDLER
-// =====================================
-
 router.use((error, req, res, next) => {
 
     if (error instanceof multer.MulterError) {
@@ -324,9 +284,5 @@ router.use((error, req, res, next) => {
     next(error);
 
 });
-
-// =====================================
-// EXPORT ROUTER
-// =====================================
 
 module.exports = router;

@@ -9,18 +9,10 @@ require("dotenv").config();
 
 const app = express();
 
-// =====================================
-// MIDDLEWARE
-// =====================================
-
 app.use(cors());
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// =====================================
-// CREATE UPLOADS FOLDER
-// =====================================
+app.use(express.urlencoded({ extended: true }))
 
 const uploadDir = path.join(__dirname, "uploads");
 
@@ -28,12 +20,7 @@ if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-// Make uploaded images accessible
 app.use("/uploads", express.static(uploadDir));
-
-// =====================================
-// MONGODB CONNECTION
-// =====================================
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
@@ -43,25 +30,13 @@ mongoose.connect(process.env.MONGO_URI)
         console.log("MongoDB Connection Error:", err.message);
     });
 
-// =====================================
-// DEFAULT ROUTE
-// =====================================
-
 app.get("/", (req, res) => {
     res.send("Project Management API is Running");
 });
 
-// =====================================
-// PORTFOLIO ROUTES
-// =====================================
-
 const PortfolioRoutes = require("./routes/portfolioRoutes");
 
 app.use("/api/portfolio", PortfolioRoutes);
-
-// =====================================
-// SERVER
-// =====================================
 
 const PORT = process.env.PORT || 5000;
 

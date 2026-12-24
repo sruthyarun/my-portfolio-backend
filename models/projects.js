@@ -18,7 +18,7 @@ const projectSchema = new mongoose.Schema({
         type: String,
         required: false
     },
-    WebUrl: {
+    webUrl: {
         type: String,
         required: false
     }

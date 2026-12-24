@@ -5,6 +5,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const app = express();
+const fs = require("fs");
 
 // Middleware
 app.use(cors());
@@ -27,6 +28,11 @@ app.get("/", (req, res) => {
 const PortfolioRoutes = require("./routes/portfolioRoutes");
 
 app.use("/api/portfolio", PortfolioRoutes);
+if (!fs.existsSync("uploads")) {
+    fs.mkdirSync("uploads");
+}
+
+app.use("/uploads", express.static("uploads"));
 // Server
 const PORT = process.env.PORT || 5000;
 

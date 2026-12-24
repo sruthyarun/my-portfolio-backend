@@ -1,75 +1,214 @@
 
 const express = require("express");
 const router = express.Router();
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
 
 const Project = require("../models/projects");
 const Contact = require("../models/contact");
 
-// POST - Add new project
-router.post("/projects", async (req, res) => {
+// =====================================
+// CREATE UPLOADS FOLDER
+// =====================================
+
+const uploadDir = path.join(__dirname, "../uploads");
+
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+// =====================================
+// IMAGE STORAGE CONFIGURATION
+// =====================================
+
+const storage = multer.diskStorage({
+
+    destination: (req, file, cb) => {
+        cb(null, uploadDir);
+    },
+
+    filename: (req, file, cb) => {
+
+        const uniqueName =
+            Date.now() +
+            "-" +
+            Math.round(Math.random() * 1E9) +
+            path.extname(file.originalname);
+
+        cb(null, uniqueName);
+    }
+
+});
+
+// =====================================
+// MULTER CONFIGURATION
+// =====================================
+
+const upload = multer({
+
+    storage: storage,
+
+    limits: {
+        fileSize: 5 * 1024 * 1024
+    },
+
+    fileFilter: (req, file, cb) => {
+
+        if (file.mimetype.startsWith("image/")) {
+            cb(null, true);
+        } else {
+            cb(new Error("Only image files are allowed"));
+        }
+
+    }
+
+});
+
+// =====================================
+// POST - ADD NEW PROJECT WITH IMAGE
+// =====================================
+
+router.post("/projects", upload.single("image"), async (req, res) => {
+
     try {
+
         const {
             title,
             description,
             technologies,
-            imageUrl,
-            webUrl
+            WebUrl
         } = req.body;
 
-        // Validation
+        // Check required fields
         if (!title || !description || !technologies) {
+
             return res.status(400).json({
+                success: false,
                 message: "Please fill all required fields"
             });
+
         }
 
-        // Create project
+        // Check uploaded image
+        if (!req.file) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Please upload a project image"
+            });
+
+        }
+
+        // Convert technologies to array
+        let technologyArray;
+
+        try {
+
+            technologyArray = Array.isArray(technologies)
+                ? technologies
+                : JSON.parse(technologies);
+
+        } catch (error) {
+
+            return res.status(400).json({
+                success: false,
+                message: 'Technologies must be a JSON array, e.g. ["React","Node.js"]'
+            });
+
+        }
+
+        if (!Array.isArray(technologyArray)) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Technologies must be an array"
+            });
+
+        }
+
+        // Create new project
         const newProject = new Project({
+
             title,
             description,
-            technologies,
-            imageUrl,
-            webUrl
+
+            technologies: technologyArray,
+
+            imageUrl: `/uploads/${req.file.filename}`,
+
+            WebUrl
+
         });
 
-        // Save to MongoDB
+        // Save project in MongoDB
         const savedProject = await newProject.save();
 
         res.status(201).json({
+
             success: true,
             message: "Project added successfully",
             project: savedProject
+
         });
 
     } catch (error) {
+
+        // Delete uploaded image if saving fails
+        if (req.file && fs.existsSync(req.file.path)) {
+            fs.unlinkSync(req.file.path);
+        }
+
         res.status(500).json({
+
             success: false,
             message: error.message
+
         });
+
     }
+
 });
 
-// GET - View all projects
+// =====================================
+// GET - VIEW ALL PROJECTS
+// =====================================
+
 router.get("/projects", async (req, res) => {
+
     try {
-        const allProjects = await Project.find();
+
+        const allProjects = await Project.find().sort({ _id: -1 });
 
         res.status(200).json({
+
             success: true,
+            count: allProjects.length,
             projects: allProjects
+
         });
 
     } catch (error) {
+
         res.status(500).json({
+
             success: false,
             message: error.message
+
         });
+
     }
 
 });
-// POST - Add new contact
+
+// =====================================
+// POST - ADD NEW CONTACT
+// =====================================
+
 router.post("/contacts", async (req, res) => {
+
     try {
+
         const {
             name,
             email,
@@ -77,56 +216,117 @@ router.post("/contacts", async (req, res) => {
             message
         } = req.body;
 
-        // Validation
+        // Validate fields
         if (!name || !email || !subject || !message) {
+
             return res.status(400).json({
+
+                success: false,
                 message: "Please fill all required fields"
+
             });
+
         }
 
         // Create contact
         const newContact = new Contact({
+
             name,
             email,
             subject,
             message
+
         });
 
-        // Save to MongoDB
+        // Save contact in MongoDB
         const savedContact = await newContact.save();
 
         res.status(201).json({
+
             success: true,
             message: "Contact added successfully",
             contact: savedContact
+
         });
 
     } catch (error) {
+
         res.status(500).json({
+
             success: false,
             message: error.message
+
         });
+
     }
+
 });
 
-
-
+// =====================================
+// GET - VIEW ALL CONTACTS
+// =====================================
 
 router.get("/contacts", async (req, res) => {
+
     try {
-        const allContacts = await Contact.find();
+
+        const allContacts = await Contact.find().sort({ _id: -1 });
 
         res.status(200).json({
+
             success: true,
+            count: allContacts.length,
             contacts: allContacts
+
         });
 
     } catch (error) {
+
         res.status(500).json({
+
             success: false,
             message: error.message
+
         });
+
     }
+
 });
+
+// =====================================
+// MULTER ERROR HANDLER
+// =====================================
+
+router.use((error, req, res, next) => {
+
+    if (error instanceof multer.MulterError) {
+
+        return res.status(400).json({
+
+            success: false,
+            message: error.message
+
+        });
+
+    }
+
+    if (error.message === "Only image files are allowed") {
+
+        return res.status(400).json({
+
+            success: false,
+            message: error.message
+
+        });
+
+    }
+
+    next(error);
+
+});
+
+// =====================================
+// EXPORT ROUTER
+// =====================================
 
 module.exports = router;

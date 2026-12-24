@@ -77,7 +77,7 @@ router.post("/projects", upload.single("image"), async (req, res) => {
             title,
             description,
             technologies,
-            WebUrl
+            webUrl
         } = req.body;
 
         // Check required fields
@@ -137,7 +137,7 @@ router.post("/projects", upload.single("image"), async (req, res) => {
 
             imageUrl: `/uploads/${req.file.filename}`,
 
-            WebUrl
+            webUrl
 
         });
 
